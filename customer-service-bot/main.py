@@ -1,7 +1,8 @@
 import os
+import traceback
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
+from fastapi.responses import JSONResponse
 from openai import OpenAI
 import uvicorn
 
@@ -31,28 +32,36 @@ def get_deepseek_client():
 
 @app.post("/chat")
 async def chat(request: Request):
-    data = await request.json()
-    message = data.get("message", "")
-    model = data.get("model", "qwen")
+    try:
+        data = await request.json()
+        message = data.get("message", "")
+        model = data.get("model", "qwen")
 
-    if model == "deepseek":
-        client = get_deepseek_client()
-        chat_model = DEEPSEEK_CHAT_MODEL
-    else:
-        client = get_qwen_client()
-        chat_model = QWEN_CHAT_MODEL
+        if model == "deepseek":
+            client = get_deepseek_client()
+            chat_model = DEEPSEEK_CHAT_MODEL
+        else:
+            client = get_qwen_client()
+            chat_model = QWEN_CHAT_MODEL
 
-    completion = client.chat.completions.create(
-        model=chat_model,
-        messages=[
-            {"role": "system", "content": "你是智能客服助手，回答要准确、简洁、专业。"},
-            {"role": "user", "content": message},
-        ],
-        temperature=0.3,
-    )
+        completion = client.chat.completions.create(
+            model=chat_model,
+            messages=[
+                {"role": "system", "content": "你是智能客服助手，回答要准确、简洁、专业。"},
+                {"role": "user", "content": message},
+            ],
+            temperature=0.3,
+        )
 
-    answer = completion.choices[0].message.content
-    return {"answer": answer}
+        answer = completion.choices[0].message.content
+        return {"answer": answer}
+    except Exception as e:
+        error_detail = traceback.format_exc()
+        print(f"ERROR: {error_detail}")
+        return JSONResponse(
+            status_code=500,
+            content={"error": str(e), "detail": error_detail}
+        )
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

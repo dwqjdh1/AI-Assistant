@@ -267,15 +267,19 @@
 
                 hideTypingIndicator();
 
+                const data = await response.json();
+                
                 if (!response.ok) {
-                    throw new Error('请求失败');
+                    const errorMsg = data.error || '请求失败';
+                    addMessage('错误：' + errorMsg, false);
+                    console.error('Server Error:', data);
+                    return;
                 }
 
-                const data = await response.json();
                 addMessage(data.answer, false);
             } catch (error) {
                 hideTypingIndicator();
-                addMessage('抱歉，出现了错误，请稍后重试。', false);
+                addMessage('网络错误：' + error.message, false);
                 console.error('Error:', error);
             } finally {
                 sendButton.disabled = false;
